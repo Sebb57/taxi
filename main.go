@@ -34,6 +34,7 @@ type model struct {
 	panelText string
 
 	width, height int
+	leftWidth     int
 	topHeight     int
 }
 
@@ -80,8 +81,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		h, v := docStyle.GetFrameSize()
 		m.width = msg.Width - h
 		m.height = msg.Height - v
+		m.leftWidth = m.width/2 - inputWidth
 		m.topHeight = m.height/2 - (m.height / 4)
-		m.list.SetSize(m.width-inputWidth, m.topHeight)
+		m.list.SetSize(max(m.leftWidth-inputWidth, 0), m.topHeight)
 	}
 
 	var cmd tea.Cmd
@@ -90,17 +92,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) View() tea.View {
+	listWidth := max(m.leftWidth-inputWidth, 0)
+
 	top := lipgloss.JoinHorizontal(lipgloss.Top,
 		inputStyle.Height(m.topHeight).Render(m.textInput.View()),
-		m.list.View(),
+		lipgloss.NewStyle().Width(listWidth).Height(m.topHeight).Render(m.list.View()),
 	)
 
-	panel := panelStyle.
-		Width(m.width/2 - inputWidth).
-		Height(max(m.height-m.topHeight, 3)).
-		Render(m.panelText)
-
-	body := lipgloss.JoinVertical(lipgloss.Left, top, panel)
+	panel := panelStyle.Width(m.leftWidth).Height(max(m.height-m.topHeight, 3)).Render(m.panelText)
+	left := lipgloss.JoinVertical(lipgloss.Left, top, panel)
+	right := panelStyle.Width(m.width - m.leftWidth).Height(lipgloss.Height(left)).Render("Tree")
+	body := lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 
 	v := tea.NewView(docStyle.Render(body))
 	v.AltScreen = true
